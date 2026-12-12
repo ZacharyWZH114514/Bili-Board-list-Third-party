@@ -22,6 +22,10 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import za.bilbd.app.data.Cloudflare
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.Alignment
 
 /**
  * Cloudflare 人机验证的可见验证框。
@@ -35,7 +39,15 @@ fun CloudflareVerifyDialog(onOpenBrowser: () -> Unit = {}) {
     val need by Cloudflare.needVisibleVerify.collectAsStateWithLifecycle()
     if (!need) return
 
-    Dialog(onDismissRequest = { Cloudflare.cancelVisibleVerify() }) {
+    // 点外面 / 返回键不取消：手动更新时由用户点「取消验证」才关，
+    // 免得手一滑就把正在跑的验证关了（以前就是这样「自动取消」的）
+    Dialog(
+        onDismissRequest = { },
+        properties = DialogProperties(
+            dismissOnClickOutside = false,
+            dismissOnBackPress = false,
+        ),
+    ) {
         Column(
             Modifier
                 .clip(RoundedCornerShape(22.dp))
@@ -70,12 +82,23 @@ fun CloudflareVerifyDialog(onOpenBrowser: () -> Unit = {}) {
                 },
             )
             Spacer(Modifier.height(4.dp))
-            TextButton(onClick = {
-                Cloudflare.cancelVisibleVerify()
-                onOpenBrowser()
-            }) {
-                Text("改用浏览器打开 biliboard.uk")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = {
+                    Cloudflare.cancelVisibleVerify()
+                    onOpenBrowser()
+                }) {
+                    Text("改用浏览器打开")
+                }
+                Spacer(Modifier.width(8.dp))
+                TextButton(onClick = { Cloudflare.cancelVisibleVerify() }) {
+                    Text("取消验证")
+                }
             }
+            Text(
+                text = "验证不会自动关闭：通过了会自己关；不想等就点「取消验证」。",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

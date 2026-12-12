@@ -499,8 +499,8 @@ node tools/3-prepare-assets.cjs     # 精简并写入 app/src/main/assets/
 签名说明：`ranking/v2` 与 `search/type` 需要 WBI 签名（`w_rid + wts`），
 实现在 `data/Wbi.kt`，key 每小时刷新，失败自动回退。
 
-| 版本名 | `8.0` |
-| versionCode | `8000` |
+| 版本名 | `8.1` |
+| versionCode | `8100` |
 | minSdk | 26（Android 8.0） |
 | targetSdk / compileSdk | 37 / 37.1（Android 17） |
 | ABI | arm64-v8a、armeabi-v7a、x86、x86_64（四种都打进去了，手机平板通用） |

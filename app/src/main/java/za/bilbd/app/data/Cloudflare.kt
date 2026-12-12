@@ -154,13 +154,14 @@ object Cloudflare {
             _needVisibleVerify.value = true
             d
         }
-        val body = withTimeoutOrNull(120_000) {
+        // 手动触发的验证：不设「自动放弃」的短超时，等用户自己取消或验证完成
+        val body = withTimeoutOrNull(10 * 60_000L) {
             val wv = visible.await() ?: return@withTimeoutOrNull null
             withContext(Dispatchers.Main) {
                 CookieManager.getInstance().removeAllCookies(null)
                 CookieManager.getInstance().flush()
                 wv.loadUrl(BoardSource.baseUrl() + path)
-                awaitJson(wv, path, 110_000, alreadyLoaded = true)
+                awaitJson(wv, path, 9 * 60_000L, alreadyLoaded = true)
             }
         }
         withContext(Dispatchers.Main) {

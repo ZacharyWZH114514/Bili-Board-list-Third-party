@@ -8,7 +8,7 @@ Built with Jetpack Compose and a Liquid Glass look.
 The app ships with a bundled snapshot of the chart data, so it opens instantly and works offline.
 It refreshes **incrementally once every 3 days**.
 
-> Package `za.bilbd.app` · version `8.0` · minSdk 26 · targetSdk 37
+> Package `za.bilbd.app` · version `8.1` · minSdk 26 · targetSdk 37
 
 ---
 
