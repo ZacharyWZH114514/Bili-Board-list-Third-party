@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import za.bilbd.app.data.AiConfig
 import za.bilbd.app.data.AiResult
 import za.bilbd.app.data.AppLog
+import za.bilbd.app.data.Cloudflare
 import za.bilbd.app.data.BiliEnricher
 import za.bilbd.app.data.BiliVideo
 import za.bilbd.app.data.BoardRepository
@@ -45,6 +46,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.drop
 import za.bilbd.app.data.WidgetSnapshot
 import za.bilbd.app.widget.WidgetRefresher
+import za.bilbd.app.data.PredictionRepository
+import za.bilbd.app.data.PredictionUiState
 
 /** AI 分析某个页面的状态 */
 sealed interface AiUiState {
@@ -86,24 +89,60 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         AppLog.add("启动", "应用启动 · v" + za.bilbd.app.BuildConfig.VERSION_NAME)
     }
     private val settings = SettingsStore(app)
+
+    init { settings.applyMirrorOnStart() }
     private val deepSeek = DeepSeekApi()
     private val doubao = DoubaoSearchApi()
 
 
     val state: StateFlow<RepoState> = repo.state
+
+    /** 页面栈：Compose 侧直接 push/pop 这个列表（快照列表，改动会自动重组） */
+    val aiConfig: StateFlow<AiConfig> = settings.ai
+    val biliVideos: StateFlow<Map<String, BiliVideo>> = bili.videos
     val favoriteIds: StateFlow<Set<String>> = favoritesStore.ids
     val followingNames: StateFlow<Set<String>> = followStore.names
+    val screenStack: androidx.compose.runtime.snapshots.SnapshotStateList<Screen> =
+        androidx.compose.runtime.mutableStateListOf(Screen.Home)
+
+    // -------- 下期预测（纯 B 站数据） --------
+    private val predictionRepo = PredictionRepository(app)
+    private val _prediction = MutableStateFlow(PredictionUiState())
+    val prediction: StateFlow<PredictionUiState> = _prediction.asStateFlow()
 
     /**
-     * 导航栈。放在 ViewModel 里是为了在 Activity 重建后仍然保留：
-     * 切换语言会 recreate()，如果放在 remember 里，用户切个语言就会被踢回首页。
+     * 拉一次预测。
+     *
+     * 数据全部来自 B 站（音乐区排行榜 + 最新投稿），不碰 biliboard；
+     * 增量靠本机保存的基线，所以第一次跑只记录基线。
+     *
+     * @param rebuildBaseline true 表示用户主动重建基线（本次全部按 0 增量）
      */
-    val screenStack = mutableStateListOf<Screen>(Screen.Home)
-    val biliVideos: StateFlow<Map<String, BiliVideo>> = bili.videos
-    val aiConfig: StateFlow<AiConfig> = settings.ai
+    fun loadPrediction(rebuildBaseline: Boolean = false) {
+        if (_prediction.value.loading) return
+        _prediction.value = _prediction.value.copy(loading = true, error = null)
+        viewModelScope.launch {
+            runCatching { predictionRepo.predict(forceReset = rebuildBaseline) }
+                .onSuccess { result ->
+                    _prediction.value = PredictionUiState(loading = false, result = result)
+                    AppLog.add("预测", "候选 ${result.rows.size} 首，基线 ${result.baselineAtSec}，窗口 ${result.windowDays} 天")
+                }
+                .onFailure { e ->
+                    _prediction.value = PredictionUiState(
+                        loading = false,
+                        error = "拉取 B 站数据失败：" + (e.message ?: e.javaClass.simpleName),
+                    )
+                }
+        }
+    }
 
     /** 小组件显示哪个榜（1 = 周榜，2 = 传说曲周榜） */
     val widgetBoardId: StateFlow<Int> = settings.widgetBoardId
+
+    /** 数据源镜像（自建代理）。改了之后下一次更新就生效。 */
+    val mirrorBase: StateFlow<String> = settings.mirrorBase
+
+    fun setMirrorBase(value: String) = settings.setMirrorBase(value)
 
     fun setWidgetBoard(boardId: Int) {
         settings.setWidgetBoard(boardId)
@@ -194,6 +233,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** 手动立即更新（不受自动更新周期限制） */
     fun updateNow() {
+        // 用户主动点更新：允许弹一次可见的 Cloudflare 验证框
+        Cloudflare.allowVisible = true
         viewModelScope.launch { repo.updateNow() }
     }
 

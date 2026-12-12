@@ -5,6 +5,7 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import okhttp3.OkHttpClient
 import coil3.request.crossfade
 import za.bilbd.app.data.AppLog
 import za.bilbd.app.data.NewIssueScheduler
@@ -45,7 +46,22 @@ class BiliBoardApplication : Application(), SingletonImageLoader.Factory {
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)
-            .components { add(OkHttpNetworkFetcherFactory()) }
+            .components {
+                // 封面也走 biliboard.uk，同样受 Cloudflare 人机验证保护：
+                // 过了验证就把 cookie 和浏览器 UA 带上，否则图片全是 403 占位
+                val client = OkHttpClient.Builder()
+                    .addInterceptor { chain ->
+                        val req = chain.request()
+                        val builder = req.newBuilder()
+                            .header("User-Agent", za.bilbd.app.data.Cloudflare.UA)
+                        za.bilbd.app.data.Cloudflare.cookie()?.let { cookie ->
+                            builder.header("Cookie", cookie)
+                        }
+                        chain.proceed(builder.build())
+                    }
+                    .build()
+                add(OkHttpNetworkFetcherFactory(callFactory = { client }))
+            }
             .crossfade(true)
             .build()
 }

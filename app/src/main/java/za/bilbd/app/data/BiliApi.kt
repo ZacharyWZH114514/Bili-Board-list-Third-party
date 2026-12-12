@@ -66,6 +66,13 @@ class BiliApi {
      * 投稿者不一定是 P主 本人（搬运号很常见），所以先核对名字，
      * 对不上就返回 null —— 挂一个陌生人的头像比不挂更糟。
      */
+    /** 通用 GET（预测的候选抓取用），失败抛异常由调用方兜底 */
+    suspend fun getJson(url: String): String {
+        val res = Http.get(url, HEADERS) ?: throw IllegalStateException("请求失败：$url")
+        if (res.code !in 200..299) throw IllegalStateException("HTTP ${'$'}{res.code}：$url")
+        return res.body
+    }
+
     suspend fun producerAvatar(producerName: String, bvid: String): String? {
         val v = video(bvid) ?: return null
         if (!sameAccount(producerName, v.author)) return null

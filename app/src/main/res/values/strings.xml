@@ -7,6 +7,7 @@
     <!-- 底部导航 -->
     <string name="tab_home">榜单</string>
     <string name="tab_search">搜索</string>
+    <string name="tab_predict">预测</string>
     <string name="tab_following">关注</string>
     <string name="tab_favorites">收藏</string>
 

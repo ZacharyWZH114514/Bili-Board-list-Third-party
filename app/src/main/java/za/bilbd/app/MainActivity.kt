@@ -16,6 +16,8 @@ import za.bilbd.app.ui.BiliBoardTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Cloudflare 人机验证要用 WebView，这里把 Activity 交出去
+        za.bilbd.app.data.Cloudflare.attach(this)
         enableEdgeToEdge()
         setContent {
             // ViewModel 在这里创建，主题与页面栈共用同一个实例
@@ -37,5 +39,10 @@ class MainActivity : ComponentActivity() {
                 AppRoot(vm = vm)
             }
         }
+    }
+
+    override fun onDestroy() {
+        za.bilbd.app.data.Cloudflare.detach()
+        super.onDestroy()
     }
 }

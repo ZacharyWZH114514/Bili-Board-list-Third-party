@@ -414,7 +414,7 @@ fun AiSettingsScreen(
 }
 
 @Composable
-private fun GlassInput(
+internal fun GlassInput(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,

@@ -36,18 +36,19 @@ class TabIndexTest {
     }
 
     @Test
-    fun hasFourTabs() {
+    fun hasFiveTabs() {
         // 榜单 / 搜索 / 关注 / 收藏
-        assertEquals(4, TAB_ROOTS.size)
+        assertEquals(5, TAB_ROOTS.size)
     }
 
     @Test
-    fun tabOrderIsHomeSearchFollowingFavorites() {
+    fun tabOrderIsHomePredictSearchFollowingFavorites() {
         // 顺序变了的话，TABS 的图标与文案就会和实际页面错位
         assertEquals(Screen.Home, TAB_ROOTS[0])
-        assertEquals(Screen.Search, TAB_ROOTS[1])
-        assertEquals(Screen.Following, TAB_ROOTS[2])
-        assertEquals(Screen.Favorites, TAB_ROOTS[3])
+        assertEquals(Screen.Predict(-1), TAB_ROOTS[1])
+        assertEquals(Screen.Search, TAB_ROOTS[2])
+        assertEquals(Screen.Following, TAB_ROOTS[3])
+        assertEquals(Screen.Favorites, TAB_ROOTS[4])
     }
 
     @Test
@@ -63,7 +64,7 @@ class TabIndexTest {
     @Test
     fun followingAndFavoritesAreNotConfusedWithEachOther() {
         // 这两条正是当初错位的地方，单独再钉一次
-        assertEquals(2, selectedTabIndex(Screen.Following))
-        assertEquals(3, selectedTabIndex(Screen.Favorites))
+        assertEquals(3, selectedTabIndex(Screen.Following))
+        assertEquals(4, selectedTabIndex(Screen.Favorites))
     }
 }

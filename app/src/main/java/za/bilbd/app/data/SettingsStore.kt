@@ -109,6 +109,23 @@ class SettingsStore(context: Context) {
     /** 桌面小组件显示哪个榜：1 = 周榜，2 = 传说曲周榜 */
     val widgetBoardId: StateFlow<Int> = _widgetBoardId.asStateFlow()
 
+    /** 数据源镜像前缀（自建代理），空表示直连官方 */
+    private val _mirrorBase = MutableStateFlow(prefs.getString(KEY_MIRROR_BASE, "").orEmpty())
+
+    val mirrorBase: StateFlow<String> = _mirrorBase.asStateFlow()
+
+    fun setMirrorBase(value: String) {
+        val v = value.trim()
+        prefs.edit().putString(KEY_MIRROR_BASE, v).apply()
+        _mirrorBase.value = v
+        BoardSource.mirrorBase = v
+    }
+
+    /** 启动时把配置灌进 BoardSource */
+    fun applyMirrorOnStart() {
+        BoardSource.mirrorBase = _mirrorBase.value
+    }
+
     private val _widgetRows = MutableStateFlow(prefs.getInt(KEY_WIDGET_ROWS, 0))
 
     /** 小组件显示几条：0 = 跟随格子高度自动 */
@@ -265,6 +282,7 @@ class SettingsStore(context: Context) {
         private const val KEY_NEW_ISSUE_ALERT = "new_issue_alert"
         private const val KEY_WIDGET_BOARD = "widget_board_id"
         private const val KEY_WIDGET_ROWS = "widget_rows"
+    private const val KEY_MIRROR_BASE = "mirror_base"
 
         /** 各服务商的 Key 存成一个 JSON 对象（providerId -> key） */
         private const val KEY_AI_KEYS = "ai_api_keys"

@@ -89,6 +89,8 @@ fun SettingsScreen(
     widgetRows: Int = 0,
     onWidgetRowsChange: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
+    mirrorRaw: String = "",
+    onMirrorChange: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val iconId by AppIconState.currentId.collectAsStateWithLifecycle()
@@ -278,6 +280,32 @@ fun SettingsScreen(
                 WidgetBoardChip("10 条", widgetRows == 10) { onWidgetRowsChange(10) }
                 WidgetBoardChip("15 条", widgetRows == 15) { onWidgetRowsChange(15) }
             }
+        }
+
+        // 数据源镜像
+        GlassSurface(
+            dark = dark,
+            shape = RoundedCornerShape(20.dp),
+            contentPadding = PaddingValues(16.dp),
+            modifier = Modifier.cascade(2).fillMaxWidth(),
+        ) {
+            SectionTitle("数据源镜像")
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "biliboard.uk 开了 Cloudflare 人机验证后，直连经常拿不到数据。" +
+                    "如果你自建了代理（例如 Cloudflare Worker），把地址填在这里，App 就改走它。\n" +
+                    "留空 = 直连官方站点。改完点一下首页的刷新。",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(8.dp))
+            GlassInput(
+                value = mirrorRaw,
+                onValueChange = onMirrorChange,
+                placeholder = "https://your-worker.workers.dev",
+                dark = dark,
+                masked = false,
+            )
         }
 
         // 新一期提醒：后台由 WorkManager 定时看一眼，有新一轮就发通知

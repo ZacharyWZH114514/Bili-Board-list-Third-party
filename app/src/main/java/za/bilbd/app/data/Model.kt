@@ -3,10 +3,26 @@ package za.bilbd.app.data
 /** 数据源站点 */
 object BoardSource {
     const val BASE = "https://biliboard.uk"
+
+    /**
+     * 用户配置的镜像前缀（例如自建 Cloudflare Worker 代理）。
+     *
+     * biliboard.uk 开了 Cloudflare 人机验证之后，直连和 WebView 都可能过不去；
+     * 自建一个边缘代理是唯一稳定的办法，所以留一个可配置的出口。
+     * 为空表示直连官方站点。
+     */
+    @Volatile
+    var mirrorBase: String = ""
+
+    /** 实际使用的根地址（去掉结尾斜杠） */
+    fun baseUrl(): String {
+        val m = mirrorBase.trim().trimEnd('/')
+        return if (m.isEmpty()) BASE else m
+    }
     const val SNAPSHOT_ASSET = "biliboard_snapshot.json"
     const val CATALOG_ASSET = "catalog.json"
     const val UA = "BiliBoardAndroid/1.0 (Android; +https://biliboard.uk)"
-    fun cover(bvid: String) = "$BASE/api/provider/biliimg/bvid/$bvid"
+    fun cover(bvid: String) = "${baseUrl()}/api/provider/biliimg/bvid/$bvid"
     fun biliVideo(bvid: String) = "https://www.bilibili.com/video/$bvid"
 }
 

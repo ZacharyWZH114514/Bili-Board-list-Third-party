@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -113,6 +114,7 @@ import androidx.compose.runtime.rememberUpdatedState
 /** 页面栈 */
 sealed interface Screen {
     data object Home : Screen
+    data class Predict(val boardId: Int) : Screen
     data class Issues(val boardId: Int) : Screen
     data class Ranking(val boardId: Int, val issueId: Int) : Screen
     data class SongDetail(val bvid: String) : Screen
@@ -141,6 +143,7 @@ private enum class NavKind { Forward, Back, Tab }
 
 private val TABS = listOf(
     Tab(R.string.tab_home, Icons.Filled.Home, Screen.Home),
+    Tab(R.string.tab_predict, Icons.Filled.Star, Screen.Predict(-1)),
     Tab(R.string.tab_search, Icons.Filled.Search, Screen.Search),
     Tab(R.string.tab_following, Icons.Filled.Person, Screen.Following),
     Tab(R.string.tab_favorites, Icons.Filled.Favorite, Screen.Favorites),
@@ -155,7 +158,7 @@ private val TABS = listOf(
  * 收藏的索引同时错位成 2。改成按顺序查表之后，加标签不可能再漏。
  */
 internal val TAB_ROOTS: List<Screen> =
-    listOf(Screen.Home, Screen.Search, Screen.Following, Screen.Favorites)
+    listOf(Screen.Home, Screen.Predict(-1), Screen.Search, Screen.Following, Screen.Favorites)
 
 /** 页面栈首项属于哪个标签；认不出来就回退到第一个（榜单） */
 internal fun selectedTabIndex(screen: Screen?): Int =
@@ -201,6 +204,9 @@ private fun screenTransition(kind: NavKind): ContentTransform = when (kind) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppRoot(vm: AppViewModel = viewModel()) {
+    // Cloudflare 人机验证：需要时弹一个可见的 WebView
+    CloudflareVerifyDialog()
+
     // 首次安装先走新手引导；看完（或跳过）之后才进主界面。
     // 用「提前返回」而不是弹窗/新页面：引导期间不该存在底部导航和返回栈。
     val onboardingDone by vm.onboardingDone.collectAsStateWithLifecycle()
@@ -323,6 +329,7 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
         is Screen.Issues -> snapshot?.board(current.boardId)?.name
             ?: ctx.getString(R.string.title_issues)
         is Screen.Ranking -> ctx.getString(R.string.title_ranking, current.issueId)
+        is Screen.Predict -> "下期预测"
         is Screen.SongDetail -> ctx.getString(R.string.title_song_detail)
         is Screen.Search -> ctx.getString(R.string.title_search)
         is Screen.Following -> ctx.getString(R.string.title_following)
@@ -546,6 +553,33 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                                     )
                                 }
 
+                                is Screen.Predict -> {
+                                    LaunchedEffect(Unit) {
+                                        if (vm.prediction.value.result == null && !vm.prediction.value.loading) {
+                                            vm.loadPrediction()
+                                        }
+                                    }
+                                    val pred = vm.prediction.collectAsStateWithLifecycle().value
+                                    PredictionScreen(
+                                        result = pred.result,
+                                        loading = pred.loading,
+                                        error = pred.error,
+                                        dark = dark,
+                                        onRefresh = { vm.loadPrediction() },
+                                        onRebuildBaseline = { vm.loadPrediction(rebuildBaseline = true) },
+                                        onOpenVideo = { bvid ->
+                                            runCatching {
+                                                ctx.startActivity(
+                                                    android.content.Intent(
+                                                        android.content.Intent.ACTION_VIEW,
+                                                        android.net.Uri.parse("https://www.bilibili.com/video/" + bvid),
+                                                    )
+                                                )
+                                            }
+                                        },
+                                    )
+                                }
+
                                 is Screen.Search -> SearchScreen(
                                     vm = vm,
                                     dark = dark,
@@ -672,6 +706,8 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                                     onDateOffsetChange = vm::setDateOffsetDays,
                                     newIssueAlert = newIssueAlert,
                                     onNewIssueAlertChange = vm::setNewIssueAlert,
+                                    mirrorRaw = vm.mirrorBase.collectAsStateWithLifecycle().value,
+                                    onMirrorChange = vm::setMirrorBase,
                                     widgetBoardId = widgetBoardId,
                                     onWidgetBoardChange = vm::setWidgetBoard,
                                     widgetRows = widgetRows,

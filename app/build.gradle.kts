@@ -18,8 +18,8 @@ android {
         // versionName 是用户在「关于」页看到的版本号；
         // versionCode 只给系统判断「哪个更新」，必须严格递增（1.145 那版是 1145，所以这里取 1200）。
         // 代码里不要再硬编码版本号，统一读 BuildConfig.VERSION_NAME。
-        versionCode = 6200
-        versionName = "6.2"
+        versionCode = 7900
+        versionName = "7.9"
     }
 
     buildFeatures {

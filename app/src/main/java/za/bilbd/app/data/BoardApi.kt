@@ -22,20 +22,43 @@ class BoardApi(private val base: String = BoardSource.BASE) {
 
     class ApiException(message: String) : IOException(message)
 
-    private suspend fun get(path: String): String = withContext(Dispatchers.IO) {
+    /**
+     * 取接口 JSON。
+     *
+     * biliboard.uk 开了 Cloudflare 托管挑战之后，普通 HTTP 会拿到 403 + HTML 挑战页，
+     * 所以这里做两级：先直连（快）；直连不是 JSON 就交给 WebView 过验证再取（慢但能过）。
+     */
+    private suspend fun get(path: String): String {
+        val direct = runCatching { directGet(path) }.getOrNull()
+        if (direct != null && !Cloudflare.looksLikeChallenge(direct)) return direct
+
+        val viaWeb = Cloudflare.fetchJson(path)
+        if (viaWeb != null) return viaWeb
+
+        // 两条路都不行，把可读的原因抛出去（界面上要能看懂是什么坏了）
+        throw ApiException(
+            "biliboard.uk 的人机验证没过" +
+                (Cloudflare.lastError?.let { "（$it）" } ?: "") +
+                "，可以去浏览器打开一次站点后再试"
+        )
+    }
+
+    private suspend fun directGet(path: String): String = withContext(Dispatchers.IO) {
         var conn: HttpURLConnection? = null
         try {
-            conn = (URL(base + path).openConnection() as HttpURLConnection).apply {
+            conn = (URL(BoardSource.baseUrl() + path).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
-                connectTimeout = 15_000
-                readTimeout = 25_000
+                connectTimeout = 12_000
+                readTimeout = 20_000
                 instanceFollowRedirects = true
-                setRequestProperty("User-Agent", BoardSource.UA)
-                setRequestProperty("Accept", "application/json")
+                val headers = Cloudflare.headers()
+                headers.forEach { (k, v) -> setRequestProperty(k, v) }
             }
             val code = conn.responseCode
-            if (code !in 200..299) throw ApiException("HTTP $code（$path）")
-            conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            if (code !in 200..299) throw ApiException("HTTP $code")
+            text
         } finally {
             runCatching { conn?.disconnect() }
         }

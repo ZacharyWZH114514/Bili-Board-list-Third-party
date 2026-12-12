@@ -1,7 +1,4 @@
 # Vocaloid List · BiliBoard Android
-> **下载**：[Vocaloid List 6.2 APK](https://github.com/ZacharyWZH114514/Bili-Board-list-Third-party/releases/latest/download/Vocaloid-List-6.2.apk) · [全部版本](https://github.com/ZacharyWZH114514/Bili-Board-list-Third-party/releases)
->
-> Android 8.0+ · debug 签名，可直接覆盖安装 · 需要联网（AI 功能需自备 API Key）
 
 **[English](README.md)** | 中文
 
@@ -478,8 +475,21 @@ node tools/3-prepare-assets.cjs     # 精简并写入 app/src/main/assets/
 | 项 | 值 |
 |---|---|
 | 包名 / namespace | `za.bilbd.app`（debug 构建自动加 `.debug` 后缀） |
-| 版本名 | `6.2` |
-| versionCode | `6200` |
+## 下期预测（7.0 起）
+
+底部「预测」标签页，**数据全部来自 B 站公开接口**，不经过 biliboard：
+
+- 候选：音乐区排行榜（`ranking/v2`，WBI 签名）、关键词搜索（`wbi/search/type`）、最新投稿、综合热门
+- 计分：`新增播放 × t + 新增点赞 × 3 + 新增硬币 × 30 + 新增收藏 × 15`，
+  `t = lg(e^(投稿日 − 截止日)/14 + 1) + 1`（1.00~1.03）
+- 增量：本机保存基线，第一次只记录、之后算「基线 → 现在」的新增
+- 只要术曲：关键词命中后再排除翻唱 / 伴奏 / 教程 / 榜单视频等非本体内容
+
+签名说明：`ranking/v2` 与 `search/type` 需要 WBI 签名（`w_rid + wts`），
+实现在 `data/Wbi.kt`，key 每小时刷新，失败自动回退。
+
+| 版本名 | `7.9` |
+| versionCode | `7900` |
 | minSdk | 26（Android 8.0） |
 | targetSdk / compileSdk | 37 / 37.1（Android 17） |
 | ABI | arm64-v8a、armeabi-v7a、x86、x86_64（四种都打进去了，手机平板通用） |
