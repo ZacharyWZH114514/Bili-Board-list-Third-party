@@ -475,6 +475,17 @@ node tools/3-prepare-assets.cjs     # 精简并写入 app/src/main/assets/
 | 项 | 值 |
 |---|---|
 | 包名 / namespace | `za.bilbd.app`（debug 构建自动加 `.debug` 后缀） |
+## Cloudflare 403 的处理（8.0）
+
+站点开了 Cloudflare Turnstile 之后，普通 HTTP 会拿到 403 挑战页。App 里有三条应对：
+
+1. **内置验证框**：直连失败时弹一个可见的 WebView 跑验证，通过后 cookie 复用（含封面）；
+   后台自动更新不弹框，只有手动刷新才弹。
+2. **用浏览器打开**：首页数据源卡的失败提示、验证框底部都有这个按钮，一键跳系统浏览器。
+   注意浏览器里的 cookie 无法回传给 App，这条路只解决「在浏览器里看」。
+3. **数据源镜像**：设置里填自建代理（`tools/cf-worker/` 附 Cloudflare Worker 脚本），
+   App 只走纯 HTTP，完全不碰验证框。
+
 ## 下期预测（7.0 起）
 
 底部「预测」标签页，**数据全部来自 B 站公开接口**，不经过 biliboard：
@@ -488,8 +499,8 @@ node tools/3-prepare-assets.cjs     # 精简并写入 app/src/main/assets/
 签名说明：`ranking/v2` 与 `search/type` 需要 WBI 签名（`w_rid + wts`），
 实现在 `data/Wbi.kt`，key 每小时刷新，失败自动回退。
 
-| 版本名 | `7.9` |
-| versionCode | `7900` |
+| 版本名 | `8.0` |
+| versionCode | `8000` |
 | minSdk | 26（Android 8.0） |
 | targetSdk / compileSdk | 37 / 37.1（Android 17） |
 | ABI | arm64-v8a、armeabi-v7a、x86、x86_64（四种都打进去了，手机平板通用） |

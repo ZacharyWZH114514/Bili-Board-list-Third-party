@@ -42,6 +42,7 @@ fun HomeScreen(
     onOpenIssues: (Int) -> Unit,
     onOpenSong: (String) -> Unit,
     onUpdate: () -> Unit,
+    onOpenInBrowser: () -> Unit = {},
 ) {
     val snapshot = state.snapshot
     when {
@@ -55,7 +56,7 @@ fun HomeScreen(
             contentPadding = barsPadded(PaddingValues(horizontal = 12.dp, vertical = 12.dp)),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            item { UpdateCard(state, dark, onUpdate, Modifier.cascade(0)) }
+            item { UpdateCard(state, dark, onUpdate, onOpenInBrowser, Modifier.cascade(0)) }
 
             if (window.isExpanded) {
                 // 平板横屏：三个榜单卡片横排，一屏看全
@@ -99,6 +100,7 @@ private fun UpdateCard(
     state: RepoState,
     dark: Boolean,
     onUpdate: () -> Unit,
+    onOpenInBrowser: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val snap = state.snapshot ?: return
@@ -181,6 +183,13 @@ private fun UpdateCard(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary,
             )
+        }
+
+        if (state.lastError?.contains("人机验证") == true || state.lastError?.contains("403") == true) {
+            Spacer(Modifier.height(6.dp))
+            androidx.compose.material3.TextButton(onClick = onOpenInBrowser, contentPadding = PaddingValues(0.dp)) {
+                Text("用浏览器打开 biliboard.uk", style = MaterialTheme.typography.labelMedium)
+            }
         }
 
         if (!state.lastError.isNullOrBlank()) {

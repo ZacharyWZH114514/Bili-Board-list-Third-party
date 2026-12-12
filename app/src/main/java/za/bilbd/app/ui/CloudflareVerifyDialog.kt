@@ -21,6 +21,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import za.bilbd.app.data.Cloudflare
+import androidx.compose.material3.TextButton
 
 /**
  * Cloudflare 人机验证的可见验证框。
@@ -30,7 +31,7 @@ import za.bilbd.app.data.Cloudflare
  * 验证通过后 [Cloudflare] 会把这个框关掉，并把 cookie 交给后续请求。
  */
 @Composable
-fun CloudflareVerifyDialog() {
+fun CloudflareVerifyDialog(onOpenBrowser: () -> Unit = {}) {
     val need by Cloudflare.needVisibleVerify.collectAsStateWithLifecycle()
     if (!need) return
 
@@ -68,6 +69,13 @@ fun CloudflareVerifyDialog() {
                     }
                 },
             )
+            Spacer(Modifier.height(4.dp))
+            TextButton(onClick = {
+                Cloudflare.cancelVisibleVerify()
+                onOpenBrowser()
+            }) {
+                Text("改用浏览器打开 biliboard.uk")
+            }
         }
     }
 }

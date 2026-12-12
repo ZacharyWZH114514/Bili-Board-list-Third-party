@@ -204,8 +204,22 @@ private fun screenTransition(kind: NavKind): ContentTransform = when (kind) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppRoot(vm: AppViewModel = viewModel()) {
+    // 提前取 Context：验证框/首页的「用浏览器打开」都要用
+    val browserCtx = androidx.compose.ui.platform.LocalContext.current
+
     // Cloudflare 人机验证：需要时弹一个可见的 WebView
-    CloudflareVerifyDialog()
+    CloudflareVerifyDialog(
+        onOpenBrowser = {
+            runCatching {
+                browserCtx.startActivity(
+                    android.content.Intent(
+                        android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse("https://biliboard.uk"),
+                    )
+                )
+            }
+        },
+    )
 
     // 首次安装先走新手引导；看完（或跳过）之后才进主界面。
     // 用「提前返回」而不是弹窗/新页面：引导期间不该存在底部导航和返回栈。
@@ -445,6 +459,16 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                                     onOpenIssues = { push(Screen.Issues(it)) },
                                     onOpenSong = { push(Screen.SongDetail(it)) },
                                     onUpdate = vm::updateNow,
+                                    onOpenInBrowser = {
+                                        runCatching {
+                                            browserCtx.startActivity(
+                                                android.content.Intent(
+                                                    android.content.Intent.ACTION_VIEW,
+                                                    android.net.Uri.parse("https://biliboard.uk"),
+                                                )
+                                            )
+                                        }
+                                    },
                                 )
 
                                 is Screen.Issues -> IssuesScreen(
